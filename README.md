@@ -1,6 +1,6 @@
 # Student Management System
 
-A Java learning project for creating, reading, updating, and deleting student records. Start with plain JDBC and MySQL to see how the database operations work.
+A Java learning project for creating, reading, updating, and deleting student records. Start with plain JDBC and MySQL to see how the database operations work, then run the same CRUD operations as a Spring Boot REST API. Both phases use the same MySQL table, so a record created in the CLI can be read through the API.
 
 ## Phase 1: Java + JDBC + MySQL
 
@@ -46,3 +46,38 @@ mvn -f jdbc-crud/pom.xml test
 ```
 
 The JUnit tests run against H2 in MySQL compatibility mode and cover create, read, list, update, delete and missing IDs. The app itself uses MySQL. Use sample data only.
+
+## Phase 2: Spring Boot REST API
+
+Use the same schema and environment variables from Phase 1, then run:
+
+```bash
+mvn -f spring-boot-api/pom.xml spring-boot:run
+```
+
+The API listens on `127.0.0.1:8080`. It is a local learning project without authentication. Do not expose it to the internet or use real student data.
+
+| Operation | Method and path | Success |
+| --- | --- | --- |
+| Create | `POST /api/students` | `201 Created` with `Location` and student JSON |
+| List | `GET /api/students` | `200 OK` with a JSON array |
+| Read one | `GET /api/students/{id}` | `200 OK` with student JSON |
+| Replace fields | `PUT /api/students/{id}` | `200 OK` with updated student JSON |
+| Delete | `DELETE /api/students/{id}` | `204 No Content` |
+
+A missing student returns `404` for read, update and delete. Malformed input or invalid fields return `400`. `PUT` takes the complete set of editable fields.
+
+```bash
+curl -i -X POST http://127.0.0.1:8080/api/students \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Asha Sharma","email":"asha@example.com","program":"CSE"}'
+curl -i http://127.0.0.1:8080/api/students
+```
+
+### How the two versions compare
+
+- **JDBC:** the CLI calls `StudentDao`, which writes SQL, binds values, and maps database rows by hand.
+- **Spring Boot:** `StudentController` receives HTTP requests, `StudentService` handles operations in transactions, and `StudentRepository` uses Spring Data JPA. Hibernate maps the `Student` entity and handles database interaction through JDBC underneath.
+- **Same database:** `database/schema.sql` creates the shared table. Spring Boot validates the schema; it does not create, update, or drop your local tables when it starts.
+
+Run the Spring Boot tests with `mvn -f spring-boot-api/pom.xml test`. They use MockMvc and H2 in MySQL compatibility mode to exercise the API and shared schema without a MySQL server.
